@@ -6,6 +6,22 @@ How much of your realized profit survives if trading fees double? Compare both e
 
 ![Synthetic example. Starting with 1,000, net equity ends at 1,167 or 1,144 at double fees.](docs/demo.svg)
 
+## Offline browser app · RU / EN
+
+Open [web/index.html](web/index.html) from a local checkout with its sibling scripts, or build one portable file from the repository root.
+
+```sh
+python3 web/build.py
+node web/test.cjs CryptoProof-Risk.html
+```
+
+Open **CryptoProof-Risk.html** directly in a modern browser. Node 18+ is only needed to run the smoke tests. Switch languages with EN / RU. Drop a file, enter starting capital in its settlement currency, then select Recalculate. Use Print / PDF to save the current analysis. No API keys, uploads, external libraries or persistent storage are used.
+
+- Accepts UTF-8 with one header, one record per line, up to 8 MiB and 50,000 trades. Use comma, semicolon or tab delimiters. Use a decimal point or a decimal comma with semicolon/tab files. Avoid thousands separators.
+- Standard CSV uses gross `pnl,fee`. The browser also accepts [synthetic Bybit-style closed trades](examples/bybit-synthetic.csv) with `Closed P&L` or `Closed PnL` as **net** outcomes. Trading fees and funding are already reflected in this field. Fee stress is disabled for these rows. Spot fills, transaction ledgers and open positions are unsupported. Export headers may vary. Use one settlement currency per file. Check it yourself if the export has no currency identifiers.
+- Auto order sorts recognized time fields such as Closed Time (UTC) or Time by ascending ISO date/time or Unix seconds/milliseconds. Ties keep file order. Without a recognized time field, choose newest first if necessary. Check the order indicator before interpreting drawdowns.
+- Browser simulations use xorshift32 seed 42 and up to 1,000 paths with a ten-million-trade processing cap. Percentiles can differ from Python because the generators differ. Historical metrics use the same definitions. The Python command still accepts the strict two-column format below.
+
 ## Quick start
 
 From a checkout on macOS or Linux, run this demo with Python alone.

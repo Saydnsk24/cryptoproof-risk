@@ -27,3 +27,10 @@ jobs:
           google-chrome --headless --disable-gpu --dump-dom "file://$PWD/demo.html" > rendered.html
           grep -Fq '<output>Trade 11 / 11 · Equity 1167.000 · Double fees 1144.000' rendered.html
           grep -Fq 'Peak #3 → Trough #5 → Recovered #7' rendered.html
+      - name: Test portable dashboard
+        if: matrix.python == '3.12'
+        run: |
+          python web/build.py
+          node web/test.cjs CryptoProof-Risk.html
+          google-chrome --headless --disable-gpu --dump-dom "file://$PWD/CryptoProof-Risk.html" > dashboard.html
+          grep -Fq 'Пик #3 → Минимум #5 → Восстановление #7' dashboard.html

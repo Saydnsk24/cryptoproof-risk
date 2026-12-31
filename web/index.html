@@ -1,0 +1,58 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>CryptoProof · Risk Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c131c;color:#f4f7fb;font:15px/1.5 system-ui;font-variant-numeric:tabular-nums}
+main{width:min(1170px,94%);margin:auto;padding-bottom:44px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding:19px 0;border-bottom:1px solid #283341;margin-bottom:26px}strong{font-size:19px;letter-spacing:-.6px}
+i{font-style:normal;color:#63e6bc}h1{font-size:clamp(25px,3vw,36px);letter-spacing:-1px;margin:0}h2{font-size:18px;margin:0}
+.layout{display:grid;grid-template-columns:264px minmax(0,1fr);gap:18px;margin-top:22px;align-items:start}
+aside,article,figure,section{background:#141f2d;border:1px solid #263545;border-radius:16px;padding:18px;margin:0}
+aside{display:grid;gap:16px;min-width:0}label,small,p,output,article{font-size:13px;color:#afc0d3}p{margin:7px 0}
+button,input,select{font:inherit;color:inherit;border-radius:9px;border:1px solid #384a60;background:#101926;padding:10px;max-width:100%}
+input,select{margin-top:5px;width:100%;color:#fff}button,select{cursor:pointer}button:hover,button:focus-visible{border-color:#63e6bc}
+button{padding:7px 13px;font-size:14px}button:disabled{opacity:.55}
+#drop{border:1px dashed #51bfa3;padding:22px 8px;color:#70e8c6;background:#122c30;overflow-wrap:anywhere}
+#drop.over{background:#20544e}#go{background:#64e6bb;color:#0c2322;font-weight:700;padding:11px}
+#status,#error{overflow-wrap:anywhere;margin:0}#error{color:#ffad96}#error:empty{display:none}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+b{display:block;color:#f2f8ff;font-size:clamp(17px,2vw,25px);overflow-wrap:anywhere;letter-spacing:-.6px}
+article:first-child b{color:#71e9c2}article:nth-child(2) b{color:#ffad9e}
+figure,section{margin-top:14px}svg{width:100%;display:block;margin-top:16px}input[type=range]{accent-color:#64e6bb;padding:0;cursor:pointer}
+output{display:block;margin:8px 0 14px}#episode{border-top:1px solid #314052;padding-top:12px}
+section .grid{margin-top:14px}section article{padding:0;border:0}section b{font-size:20px}
+details{font-size:13px;color:#adbed4}summary{cursor:pointer}#source{color:#7ee9c1}
+[hidden]{display:none!important}
+@media(max-width:970px){.grid{grid-template-columns:1fr 1fr}.layout{grid-template-columns:228px minmax(0,1fr)}article{padding:12px}}
+@media(max-width:730px){.layout{display:block}aside{grid-template-columns:1fr 1fr;margin-bottom:16px;gap:10px;padding:12px}aside>*{min-width:0}#drop,details,#status,#error,#orderLabel{grid-column:1/-1}#drop{padding:12px}figure,section{padding:13px}header{margin-bottom:15px}svg{min-height:160px}}
+@media print{aside,button,input,header small{display:none}.layout{display:block}body{print-color-adjust:exact}section,figure{break-inside:avoid}}
+</style></head>
+<body><main>
+<header><strong><i>◩</i> CryptoProof <small> / Risk Studio</small></strong><div class="row"><small data-t="local"></small><button id="lang">EN</button></div></header>
+<div class="row"><h1 data-t="title"></h1><button id="print" data-t="print"></button></div>
+<div class="layout"><aside>
+<input type="file" id="file" accept=".csv,.tsv,text/csv" hidden>
+<button id="drop" data-t="drop"></button>
+<label><span data-t="capital"></span><input id="capital" type="number" step="any" min="0" value="1000"></label>
+<label><span data-t="block"></span><input id="block" type="number" min="1" value="1"></label>
+<label id="orderLabel"><span data-t="order"></span><select id="order"><option value="auto" data-t="auto"></option><option value="keep" data-t="keep"></option><option value="reverse" data-t="reverse"></option></select></label>
+<button id="go" data-t="go"></button><button id="demo" data-t="demo"></button>
+<p role="alert" id="error"></p><p id="status"></p>
+<details><summary data-t="guide"></summary><p data-t="help"></p></details>
+</aside>
+<div id="results"><div id="stats" class="grid"></div>
+<figure><div class="row"><h2 data-t="curve"></h2><small id="source"></small></div>
+<p><i data-t="net"></i>　<span style="color:#f7c372" id="stressLabel" data-t="stress"></span>　<span style="color:#ffa795" data-t="depth"></span></p>
+<svg viewBox="0 0 760 245" preserveAspectRatio="none" role="img" aria-label="Equity / Drawdown">
+<defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#48deb7" stop-opacity=".27"/><stop offset="1" stop-color="#48deb7" stop-opacity="0"/></linearGradient></defs>
+<path stroke="#2b3b4c" d="M5 12H755M5 80H755M5 150H755M5 178H755M5 236H755"/>
+<polygon id="area" fill="url(#fade)"/><polyline id="fees" stroke="#f7c372" stroke-dasharray="6 5" fill="none" stroke-width="2"/>
+<polyline id="line" stroke="#64e6bb" fill="none" stroke-width="3"/>
+<polygon id="dd" fill="#f5948238" stroke="#ffa795"/><path id="cursor" stroke="#ddd" stroke-dasharray="3 4"/><circle id="dot" r="4" fill="white"/></svg>
+<input id="scrub" min="0" type="range" aria-label="Trade / Сделка"><output id="value"></output>
+<div class="row" id="episode"><small id="route"></small><button id="jump" data-t="jump"></button></div></figure>
+<section><h2 data-t="history"></h2><div class="grid" id="details"></div></section>
+<section><div class="row"><h2 data-t="model"></h2><small id="method"></small></div><div class="grid" id="sim"></div><p id="note"></p></section>
+</div></div></main>
+<script src="core.js"></script><script src="app.js"></script></body></html>
