@@ -15,3 +15,14 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m unittest -v
       - run: python cryptoproof_risk.py examples/demo.csv --capital 1000 --html demo.html
+      - run: python -m pip install .
+      - name: Check installed report template outside the checkout
+        working-directory: ${{ runner.temp }}
+        run: |
+          cryptoproof-risk "$GITHUB_WORKSPACE/examples/demo.csv" --capital 1000 --html installed.html
+          grep -q 'Double fees' installed.html
+      - name: Render synthetic report in Chrome
+        if: matrix.python == '3.12'
+        run: |
+          google-chrome --headless --disable-gpu --dump-dom "file://$PWD/demo.html" > rendered.html
+          grep -Fq '<output>Trade 11 / 11 · Equity 1167.000 · Double fees 1144.000' rendered.html

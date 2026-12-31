@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cryptoproof-risk"
+version = "0.1.0"
+description = "Offline trade analysis with fee stress tests and reproducible drawdown simulations"
+requires-python = ">=3.10"
+license = "MIT"
+readme = "README.md"
+dependencies = []
+
+[project.scripts]
+cryptoproof-risk = "cryptoproof_risk:main"
+
+[tool.setuptools]
+packages = ["cryptoproof_risk"]
+
+[tool.setuptools.package-data]
+cryptoproof_risk = ["report.html"]

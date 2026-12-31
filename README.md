@@ -1,15 +1,31 @@
 # CryptoProof Risk Analyzer
 
-Audit closed trades offline with Python 3.10+ and the standard library. No keys, exchange connection or account required.
+[Quick start](#quick-start) · [Sample CSV](examples/demo.csv) · [Release notes](CHANGELOG.md) · [MIT license](LICENSE)
+
+How much of your realized profit survives if trading fees double? Compare both equity curves, inspect individual trades and estimate the spread of historical drawdowns with a seeded Monte Carlo bootstrap. Everything runs locally on Python 3.10+ with zero runtime dependencies.
+
+![Synthetic example. Starting with 1,000, net equity ends at 1,167 or 1,144 at double fees.](docs/demo.svg)
 
 ## Quick start
 
-From the project root run
+From a checkout on macOS or Linux, run this demo with Python alone.
 
-    python3 cryptoproof_risk.py examples/demo.csv --capital 1000 --runs 1000 --seed 42 --html result.html
-    python3 -m unittest -v
+```sh
+python3 -m cryptoproof_risk examples/demo.csv --capital 1000 --runs 1000 --seed 42 --html result.html
+```
 
-Open result.html in a browser and move the slider to inspect each trade. The CLI prints JSON and refuses to overwrite an existing report. The synthetic example ends at 1167, or 1144 if fees double.
+Open `result.html` locally. Drag the slider or use the arrow keys to compare the green net equity line with the dashed amber line. The command also prints JSON and refuses to overwrite an existing report. The synthetic example pays 23 in fees. Doubling them reduces the net gain from 167 to 144.
+
+### Install the command
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install .
+cryptoproof-risk examples/demo.csv --capital 1000 --html installed-demo.html
+```
+
+Use a fresh output path on each run. Reports embed the full equity history. Keep real exports and generated reports outside the repository.
 
 ## Data contract
 
@@ -29,3 +45,7 @@ Use UTF-8 CSV with the exact header `pnl,fee`. Each row represents one closed tr
 - Fee stress doubles fees while holding gross outcomes fixed.
 - The Monte Carlo bootstrap samples the same number of net cash outcomes independently with replacement. P95 is the nearest-rank 95th percentile of path maximum drawdowns. This ignores serial dependence, position resizing, liquidity and liquidation. Paths continue below zero, so drawdown can exceed 100%. This is a historical sensitivity check, not a forecast.
 - Use synthetic data when reporting issues. Keep real histories and reports private.
+
+## Development
+
+Run `python3 -m unittest -v` from the checkout. For bug reports, include your Python version, a minimal synthetic CSV, the command, and the expected and actual values. Please include a regression test with changes to calculations.

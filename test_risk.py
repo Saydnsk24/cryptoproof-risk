@@ -57,3 +57,27 @@ class RiskTests(unittest.TestCase):
         r = analyze(read_csv("examples/demo.csv"), 1000)
         self.assertEqual(r["final_equity"], 1167)
         self.assertEqual(r["double_fee_equity"], 1144)
+
+    def test_double_fee_path(self):
+        result = analyze([(10, 2), (-3, 1)], 100)
+        self.assertEqual(result["double_fee_curve"], [100, 106, 101])
+
+    def test_bad_simulation_parameters(self):
+        for runs, seed in [(2.5, 1), (True, 0), (1, None)]:
+            with self.assertRaises(ValueError):
+                analyze([(1, 0)], 100, runs, seed)
+
+    def test_cli_report_and_overwrite_guard(self):
+        import json
+        import subprocess
+        import sys
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "output.html"
+            cmd = [sys.executable, "-m", "cryptoproof_risk", "examples/demo.csv",
+                   "--capital", "1000", "--html", str(path)]
+            payload = subprocess.check_output(cmd, text=True)
+            self.assertEqual(json.loads(payload)["fees"], 23)
+            self.assertIn(payload.strip(), path.read_text(encoding="utf8"))
+            path.write_text("keep")
+            self.assertNotEqual(subprocess.run(cmd, capture_output=True).returncode, 0)
+            self.assertEqual(path.read_text(), "keep")
