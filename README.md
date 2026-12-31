@@ -27,6 +27,32 @@ cryptoproof-risk examples/demo.csv --capital 1000 --html installed-demo.html
 
 Use a fresh output path on each run. Reports embed the full equity history. Keep real exports and generated reports outside the repository.
 
+## Explore drawdowns
+
+[Download the example report](examples/demo.html) using the download icon in the GitHub file viewer. Open it locally in a browser. The report needs no server or network connection.
+
+The pink area tracks the drop from the running peak. Select **Inspect trough** to jump to the first maximum drawdown. In the sample, equity peaks at 1,086 on trade 3, bottoms at 1,012 on trade 5 and recovers on trade 7. The longest underwater period is three consecutive closes below the peak. The longest losing streak is two trades. A positive trade can still leave equity below the peak.
+
+Trade 0 is initial capital. Matching a high counts as recovery. An unfinished episode has a null recovery index. A flat or rising history has no worst episode. Win rate counts strictly positive outcomes after fees, divided by all trades. A flat result ends a loss streak.
+
+## Compare resampling methods
+
+Use the same sample, capital, seed and run count. Change only the group size.
+
+```sh
+python3 -m cryptoproof_risk examples/demo.csv --capital 1000 --block-size 3 --runs 1000 --seed 42 --html blocks.html
+```
+
+| Synthetic data | Independent | Blocks of 3 |
+| --- | ---: | ---: |
+| Median ending equity | 1,160 | 1,158 |
+| P95 maximum drawdown | 13.22% | 11.50% |
+| Paths ending below 1,000 | 10.4% | 5.2% |
+
+The default block size of one draws individual net cash outcomes with replacement. Larger sizes draw overlapping contiguous blocks uniformly with replacement, preserving order within each block. The last block is truncated to match the original trade count. Edge trades may be underrepresented. A block as long as the input repeats the same path. The eleven-trade example illustrates sensitivity to assumptions and cannot establish which method is more realistic.
+
+Percentiles use nearest rank. Depletion counts paths that reach zero or less at any close, even if they later recover. The loss rate counts paths ending strictly below starting capital. These are sample frequencies, not prospective probabilities.
+
 ## Data contract
 
 Use UTF-8 CSV with the exact header `pnl,fee`. Each row represents one closed trade in chronological order. Supply gross signed P&L and nonnegative round-trip fees in the same currency as starting capital. Do not subtract commissions twice.
@@ -43,7 +69,7 @@ Use UTF-8 CSV with the exact header `pnl,fee`. Each row represents one closed tr
 - Profit factor divides positive net P&L by absolute negative net P&L.
 - Sharpe and Sortino use mean net return per trade divided by sample standard deviation and root mean square of negative parts respectively. Returns use pre-trade equity. Target and risk-free rate are zero. No annualization. Undefined ratios return null, as do return ratios if equity ever reaches zero or below.
 - Fee stress doubles fees while holding gross outcomes fixed.
-- The Monte Carlo bootstrap samples the same number of net cash outcomes independently with replacement. P95 is the nearest-rank 95th percentile of path maximum drawdowns. This ignores serial dependence, position resizing, liquidity and liquidation. Paths continue below zero, so drawdown can exceed 100%. This is a historical sensitivity check, not a forecast.
+- By default the Monte Carlo bootstrap samples the same number of net cash outcomes independently with replacement. P95 is the nearest-rank 95th percentile of path maximum drawdowns. This ignores serial dependence, position resizing, liquidity and liquidation. Paths continue below zero, so drawdown can exceed 100%. This is a historical sensitivity check, not a forecast.
 - Use synthetic data when reporting issues. Keep real histories and reports private.
 
 ## Development

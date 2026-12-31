@@ -1,5 +1,13 @@
 # Release notes
 
+## 0.2.0 — release candidate
+
+- Inspect the peak, trough and recovery of the deepest drawdown.
+- Measure consecutive losing trades separately from time below the high.
+- Compare independent sampling with optional moving blocks via `--block-size`.
+- Report terminal equity percentiles, loss frequency and depletion frequency.
+- Keep all existing keys and the original default sampling sequence.
+
 ## 0.1.0 — release candidate
 
 - Analyze realized trade outcomes via CSV, Python or the installed command.

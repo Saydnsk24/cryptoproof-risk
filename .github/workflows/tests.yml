@@ -1,5 +1,5 @@
 name: Tests
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
@@ -26,3 +26,4 @@ jobs:
         run: |
           google-chrome --headless --disable-gpu --dump-dom "file://$PWD/demo.html" > rendered.html
           grep -Fq '<output>Trade 11 / 11 · Equity 1167.000 · Double fees 1144.000' rendered.html
+          grep -Fq 'Peak #3 → Trough #5 → Recovered #7' rendered.html

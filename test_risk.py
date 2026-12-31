@@ -81,3 +81,53 @@ class RiskTests(unittest.TestCase):
             path.write_text("keep")
             self.assertNotEqual(subprocess.run(cmd, capture_output=True).returncode, 0)
             self.assertEqual(path.read_text(), "keep")
+
+    def test_episode_recovery_at_equal_peak(self):
+        r = analyze([(0, 0), (-2, 1), (1, 0), (2, 0)], 100)
+        self.assertEqual(r["worst_episode"], dict(peak=1, trough=2, recovery=4))
+        self.assertEqual(r["longest_underwater"], 2)
+
+    def test_open_episode(self):
+        r = analyze([(-2, 0), (1, 0), (-4, 0)], 100)
+        self.assertEqual(r["worst_episode"], dict(peak=0, trough=3, recovery=None))
+        self.assertEqual(r["longest_underwater"], 3)
+
+    def test_flat_path(self):
+        r = analyze([(1, 1)], 123)
+        self.assertIsNone(r["worst_episode"])
+        for key in ("longest_loss_streak", "longest_underwater", "win_rate",
+                    "bootstrap_loss_rate", "bootstrap_depletion_rate"):
+            self.assertEqual(r[key], 0)
+
+    def test_net_streak(self):
+        r = analyze([(1, 2), (-1, 0), (1, 1), (-1, 0), (2, 0)], 100)
+        self.assertEqual(r["longest_loss_streak"], 2)
+        self.assertEqual(r["win_rate"], .2)
+
+    def test_full_block(self):
+        r = analyze([(-10, 0), (12, 0)], 10, block_size=2)
+        self.assertEqual(r["bootstrap_depletion_rate"], 1)
+        self.assertEqual(r["bootstrap_loss_rate"], 0)
+        for q in ("05", "50", "95"):
+            self.assertEqual(r[f"bootstrap_p{q}_equity"], 12)
+
+    def test_block_slicing(self):
+        from cryptoproof_risk.paths import resample
+        from unittest.mock import Mock
+        rng = Mock()
+        rng.randrange.side_effect = [2, 0, 3]
+        self.assertEqual(list(resample([1, 2, 3, 4, 5], 2, rng)), [3, 4, 1, 2, 4])
+
+    def test_invalid_block(self):
+        for block in (0, 2, -1, 1.5, True):
+            with self.assertRaises(ValueError):
+                analyze([(1, 0)], 10, block_size=block)
+
+    def test_block_reproducibility(self):
+        data = read_csv("examples/demo.csv")
+        first = analyze(data, 1000, block_size=3)
+        self.assertEqual(first, analyze(data, 1000, block_size=3))
+        self.assertLessEqual(first["bootstrap_p05_equity"], first["bootstrap_p50_equity"])
+        self.assertLessEqual(first["bootstrap_p50_equity"], first["bootstrap_p95_equity"])
+        self.assertAlmostEqual(analyze(data, 1000)["bootstrap_p95_drawdown"],
+                               0.13219424460431656)

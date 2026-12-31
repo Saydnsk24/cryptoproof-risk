@@ -1,33 +1,102 @@
-<!doctype html><html lang="en"><meta charset="utf-8">
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CryptoProof | Risk analysis</title>
+<title>CryptoProof · Trade risk</title>
 <style>
-body{background:#101923;color:#ecf5fa;font:16px system-ui;margin:6vw auto;padding:0 5%;max-width:920px}
-small,output{color:#69e2c1}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
-article,figure{background:#1a2838;border-radius:14px;padding:18px;margin:12px 0}
-b{display:block;font-size:24px;margin-top:8px}svg,input{width:100%}input{accent-color:#69e2c1}
-</style>
-<small>CRYPTOPROOF / RISK</small><h1>Trade history</h1>
-<section></section><figure><h2>Realized equity</h2><small>● Net equity　<span style="color:#ffc977">┄ Double fees</span></small>
-<svg viewBox="0 0 800 215" role="img" aria-label="Realized equity by trade">
+*{box-sizing:border-box}
+body{background:#0b1420;color:#edf4fb;font:16px/1.5 system-ui;margin:0 auto;padding:36px 4%;max-width:1120px}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{letter-spacing:2px;font-size:13px;font-weight:700;color:#76e4cc;border-bottom:1px solid #304153;padding-bottom:20px}
+h1{font-size:clamp(26px,5vw,39px);letter-spacing:-1px;margin:22px 0 14px}
+h2{margin:0;font-size:20px}
+p,article,small,output{color:#afc2d5;font-size:14px}
+section{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+article,figure{background:#142233;border:1px solid #23364b;border-radius:14px;padding:18px;overflow-wrap:anywhere}
+b{display:block;color:#f5f8fc;font-size:clamp(18px,3vw,25px);font-variant-numeric:tabular-nums}
+figure{margin:14px 0}svg,input{width:100%;display:block}input{accent-color:#69e2c1;margin:12px 0}
+output{display:block;min-height:2em;font-variant-numeric:tabular-nums}
+button{color:#73ecd1;background:#123b40;border:1px solid #367771;padding:9px 16px;border-radius:20px;cursor:pointer}
+button:hover{background:#20535a}
+#summary article:first-child b,.green{color:#69e2c1}
+#summary article:nth-child(2) b,.rose{color:#ffa7a4}
+#episode{border-top:1px solid #304153;padding-top:16px}
+#model{margin-top:28px}
+#warning{color:#ffcc82}
+@media(max-width:700px){section{grid-template-columns:repeat(2,minmax(0,1fr))}article,figure{padding:12px}header{font-size:11px}svg{min-height:144px}}
+@media print{body{print-color-adjust:exact}button,input{display:none}figure,section{break-inside:avoid}}
+</style></head>
+<body>
+<header>CRYPTOPROOF / RISK <span id="count"></span></header>
+<h1>Trade performance</h1>
+<section id="summary"></section>
+<figure>
+<div class="row"><h2>Realized equity</h2>
+<small><span class="green">● Net equity</span>　<span style="color:#ffc977">┄ Double fees</span>　<span class="rose">▼ Drawdown</span></small></div>
+<svg viewBox="0 0 840 305" role="img" aria-label="Equity and double-fee paths above, net drawdown below" preserveAspectRatio="none">
+<path d="M8 24H832M8 107H832M8 190H832M8 227H832M8 293H832" stroke="#34475b"/>
+<polygon id="depth" fill="#f08c9544" stroke="#ffa7a4" stroke-width="1.6"/>
 <polyline id="stress" fill="none" stroke="#ffc977" stroke-dasharray="7 5" stroke-width="3"/>
 <polyline id="net" fill="none" stroke="#69e2c1" stroke-width="3"/>
-<circle r="6" fill="#fff"/></svg>
-<input type="range" aria-label="Trade index" min="0"><output></output></figure>
-<p>Ratios are per trade. The bootstrap resamples independent outcomes and ignores serial dependence.</p>
+<path id="cursor" stroke="#dfedf8" stroke-dasharray="4 4"/>
+<circle r="5" fill="#fff"/></svg>
+<div class="row"><small id="start"></small><small id="end"></small></div>
+<input type="range" aria-label="Trade index" min="0"><output></output>
+<div id="episode" class="row"><span id="details"></span><button type="button">Inspect trough</button></div>
+</figure>
+<section id="metrics"></section>
+<h2 id="model">Resampled paths</h2>
+<p id="method"></p><section id="simulation"></section>
+<p id="warning"></p>
+<p>Equity percentiles describe terminal values. Drawdown percentiles use the largest peak-to-trough decline in each path. Ratios are per trade. Zero denotes starting capital on the trade index. Paths continue after depletion. Results describe the selected cash outcomes and do not forecast returns.</p>
 <script>
 const d=REPORT_DATA;
+const el=s=>document.querySelector(s);
 const fmt=v=>v==null?'—':v.toFixed(3), pct=v=>(100*v).toFixed(2)+'%';
-for(const [label,value] of [['Final equity',fmt(d.final_equity)],['Max drawdown',pct(d.max_drawdown)],['Fees',fmt(d.fees)],['Profit factor',fmt(d.profit_factor)],['Sharpe',fmt(d.sharpe)],['Sortino',fmt(d.sortino)],['Equity at 2× fees',fmt(d.double_fee_equity)],['Bootstrap P95 drawdown',pct(d.bootstrap_p95_drawdown)]]){
-document.querySelector('section').insertAdjacentHTML('beforeend','<article>'+label+'<b>'+value+'</b></article>')}
+function cards(target,rows){
+  for(const [label,value] of rows){
+    el(target).insertAdjacentHTML('beforeend','<article>'+label+'<b>'+value+'</b></article>');
+  }
+}
+el('#count').textContent=d.trades+' CLOSED TRADES';
+cards('#summary',[
+  ['Final equity',fmt(d.final_equity)],['Max drawdown',pct(d.max_drawdown)],
+  ['Win rate',pct(d.win_rate)],['Profit factor',fmt(d.profit_factor)]
+]);
+cards('#metrics',[
+  ['Longest loss streak',d.longest_loss_streak+' trades'],['Longest below peak',d.longest_underwater+' trades'],
+  ['Sharpe',fmt(d.sharpe)],['Sortino',fmt(d.sortino)],
+  ['Total fees',fmt(d.fees)],['Equity at 2× fees',fmt(d.double_fee_equity)],
+  ['Drawdown at 2× fees',pct(d.double_fee_drawdown)],['Net change',fmt(d.final_equity-d.equity[0])]
+]);
+el('#method').textContent=d.runs+' simulations · Seed '+d.seed+' · '+(d.block_size===1?'Independent trades':'Moving blocks of '+d.block_size+' trades');
+cards('#simulation',[
+  ['Equity · P05',fmt(d.bootstrap_p05_equity)],['Equity · P50',fmt(d.bootstrap_p50_equity)],
+  ['Equity · P95',fmt(d.bootstrap_p95_equity)],['Ended below start',pct(d.bootstrap_loss_rate)],
+  ['Drawdown · P50',pct(d.bootstrap_p50_drawdown)],['Drawdown · P95',pct(d.bootstrap_p95_drawdown)],
+  ['Touched zero or lower',pct(d.bootstrap_depletion_rate)],['Trades per path',d.trades]
+]);
+el('#warning').textContent=d.block_size===d.trades?'Only one possible path. Every simulation repeats the full history.':
+  d.block_size===1?'Independent sampling ignores serial dependence.':'Sequence order is retained within each block only. Edge trades may be sampled less often.';
 const a=d.equity,lo=d.double_fee_curve.reduce((x,y)=>Math.min(x,y)),hi=a.reduce((x,y)=>Math.max(x,y));
-const coords=series=>series.map((v,i)=>[10+780*i/d.trades,200-185*(v-lo)/(hi-lo||1)]);
+const x=i=>8+824*i/d.trades;
+const coords=series=>series.map((v,i)=>[x(i),190-166*(v-lo)/(hi-lo||1)]);
 const points=coords(a);
-document.querySelector('#stress').setAttribute('points',coords(d.double_fee_curve).join(' '));
-document.querySelector('#net').setAttribute('points',points.join(' '));
-const slider=document.querySelector('input'),dot=document.querySelector('circle');
+el('#stress').setAttribute('points',coords(d.double_fee_curve).join(' '));
+el('#net').setAttribute('points',points.join(' '));
+el('#depth').setAttribute('points',d.drawdown.map((v,i)=>[x(i),227+66*v/(d.max_drawdown||1)]).join(' ')+' 832,227 8,227');
+el('#start').textContent='Start · '+fmt(a[0]);
+el('#end').textContent='End · '+fmt(d.final_equity);
+const slider=el('input'),dot=el('circle'),ep=d.worst_episode;
 slider.max=d.trades;slider.value=d.trades;
-slider.oninput=()=>{const i=slider.value;dot.setAttribute('cx',points[i][0]);dot.setAttribute('cy',points[i][1]);
-document.querySelector('output').textContent='Trade '+i+' / '+d.trades+' · Equity '+fmt(a[i])+' · Double fees '+fmt(d.double_fee_curve[i])+' · Drawdown '+pct(d.drawdown[i])};
+slider.oninput=()=>{
+  const i=slider.value;
+  dot.setAttribute('cx',points[i][0]);dot.setAttribute('cy',points[i][1]);
+  el('#cursor').setAttribute('d','M'+x(i)+' 12V296');
+  el('output').textContent='Trade '+i+' / '+d.trades+' · Equity '+fmt(a[i])+' · Double fees '+fmt(d.double_fee_curve[i])+' · Drawdown '+pct(d.drawdown[i]);
+};
+el('#details').textContent=ep?'Peak #'+ep.peak+' → Trough #'+ep.trough+' → '+(ep.recovery===null?'Not recovered':'Recovered #'+ep.recovery):'No drawdown observed';
+el('button').hidden=!ep;
+el('button').onclick=()=>{if(ep){slider.value=ep.trough;slider.oninput();slider.focus()}};
 slider.oninput();
-</script></html>
+</script></body></html>

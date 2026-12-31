@@ -3,9 +3,10 @@ import argparse
 import csv
 import json
 import math
-import random
 import statistics
 from pathlib import Path
+
+from .paths import simulate, summarize
 
 
 def read_csv(path):
@@ -37,7 +38,7 @@ def curve(outcomes, capital):
     return equity, drawdowns
 
 
-def analyze(trades, capital, runs=1000, seed=42):
+def analyze(trades, capital, runs=1000, seed=42, *, block_size=1):
     """Return JSON-compatible metrics. Ratios use unannualized trade returns."""
     trades = list(trades)
     if type(runs) is not int or type(seed) is not int:
@@ -47,6 +48,8 @@ def analyze(trades, capital, runs=1000, seed=42):
     if any(f < 0 or not math.isfinite(f) or not math.isfinite(p)
            for p, f in trades):
         raise ValueError("require finite amounts and nonnegative fees")
+    if type(block_size) is not int or not 1 <= block_size <= len(trades):
+        raise ValueError("block size must be an integer from 1 to the trade count")
     net = [p - f for p, f in trades]
     equity, dd = curve(net, capital)
     wins = sum(max(p, 0) for p in net)
@@ -60,19 +63,14 @@ def analyze(trades, capital, runs=1000, seed=42):
         sharpe = mean / sigma if sigma else None
         sortino = mean / downside if downside else None
     stress, stress_dd = curve((p - 2*f for p, f in trades), capital)
-    rng = random.Random(seed)
-    samples = []
-    for _ in range(runs):
-        _, path = curve(rng.choices(net, k=len(net)), capital)
-        samples.append(max(path))
-    samples.sort()
     return dict(trades=len(net), fees=sum(f for _, f in trades),
                 final_equity=equity[-1], max_drawdown=max(dd),
                 profit_factor=wins / losses if losses else None,
                 sharpe=sharpe, sortino=sortino,
                 double_fee_equity=stress[-1], double_fee_drawdown=max(stress_dd),
                 runs=runs, seed=seed,
-                bootstrap_p95_drawdown=samples[math.ceil(.95*runs)-1],
+                **summarize(net, dd),
+                **simulate(net, capital, runs, seed, block_size, curve),
                 equity=equity, drawdown=dd, double_fee_curve=stress)
 
 
@@ -82,10 +80,13 @@ def main():
     parser.add_argument("--capital", required=True, type=float)
     parser.add_argument("--runs", type=int, default=1000)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--block-size", type=int, default=1,
+                        help="resample consecutive groups of this many trades")
     parser.add_argument("--html", type=Path)
     args = parser.parse_args()
     try:
-        result = analyze(read_csv(args.csv), args.capital, args.runs, args.seed)
+        result = analyze(read_csv(args.csv), args.capital, args.runs, args.seed,
+                         block_size=args.block_size)
         payload = json.dumps(result, indent=2, allow_nan=False)
         if args.html:
             template = Path(__file__).with_name("report.html").read_text(encoding="utf8")
