@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CryptoProof | Risk analysis</title>
+<style>
+body{background:#101923;color:#ecf5fa;font:16px system-ui;margin:6vw auto;padding:0 5%;max-width:920px}
+small,output{color:#69e2c1}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+article,figure{background:#1a2838;border-radius:14px;padding:18px;margin:12px 0}
+b{display:block;font-size:24px;margin-top:8px}svg,input{width:100%}input{accent-color:#69e2c1}
+</style>
+<small>CRYPTOPROOF / RISK</small><h1>Trade history</h1>
+<section></section><figure><h2>Equity</h2>
+<svg viewBox="0 0 800 215" role="img" aria-label="Realized equity by trade">
+<polyline fill="none" stroke="#69e2c1" stroke-width="3"/>
+<circle r="6" fill="#fff"/></svg>
+<input type="range" aria-label="Trade index" min="0"><output></output></figure>
+<p>Ratios are per trade. The bootstrap resamples independent outcomes and ignores serial dependence.</p>
+<script>
+const d=REPORT_DATA;
+const fmt=v=>v==null?'—':v.toFixed(3), pct=v=>(100*v).toFixed(2)+'%';
+for(const [label,value] of [['Final equity',fmt(d.final_equity)],['Max drawdown',pct(d.max_drawdown)],['Fees',fmt(d.fees)],['Profit factor',fmt(d.profit_factor)],['Sharpe',fmt(d.sharpe)],['Sortino',fmt(d.sortino)],['Equity at 2× fees',fmt(d.double_fee_equity)],['Bootstrap P95 drawdown',pct(d.bootstrap_p95_drawdown)]]){
+document.querySelector('section').insertAdjacentHTML('beforeend','<article>'+label+'<b>'+value+'</b></article>')}
+const a=d.equity,lo=a.reduce((x,y)=>Math.min(x,y)),hi=a.reduce((x,y)=>Math.max(x,y));
+const points=a.map((v,i)=>[10+780*i/d.trades,200-185*(v-lo)/(hi-lo||1)]);
+document.querySelector('polyline').setAttribute('points',points.join(' '));
+const slider=document.querySelector('input'),dot=document.querySelector('circle');
+slider.max=d.trades;slider.value=d.trades;
+slider.oninput=()=>{const i=slider.value;dot.setAttribute('cx',points[i][0]);dot.setAttribute('cy',points[i][1]);
+document.querySelector('output').textContent='Trade '+i+' / '+d.trades+' · Equity '+fmt(a[i])+' · Drawdown '+pct(d.drawdown[i])};
+slider.oninput();
+</script></html>
